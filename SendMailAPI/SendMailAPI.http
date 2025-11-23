@@ -1,0 +1,6 @@
+@SendMailAPI_HostAddress = http://localhost:5177
+
+GET {{SendMailAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
