@@ -1,22 +1,28 @@
-# Use the official .NET SDK image to build the app
+# Use the .NET SDK to build your project
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy the solution and project files
+COPY SendMailAPI.sln ./
+COPY SendMailAPI/SendMailAPI.csproj SendMailAPI/
+
+# Restore dependencies
+RUN dotnet restore SendMailAPI.sln
+
+# Copy the entire project code
+COPY SendMailAPI/. ./SendMailAPI
+
+# Publish the project (release configuration)
+WORKDIR /src/SendMailAPI
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+# Build the runtime image
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
+COPY --from=build /app/publish ./
 
-# Copy csproj and restore dependencies
-COPY *.csproj ./
-RUN dotnet restore
-
-# Copy the rest of the files and build
-COPY . ./
-RUN dotnet publish -c Release -o out
-
-# Use the runtime image for the actual container
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
-WORKDIR /app
-COPY --from=build /app/out .
-
-# Expose the port (Render expects 10000-20000 range or use PORT env)
-ENV ASPNETCORE_URLS=http://+:$PORT
+# Let ASP.NET Core listen on the assigned port (provided via env)
+ENV ASPNETCORE_URLS=http://+:$PORT  
 EXPOSE $PORT
 
-ENTRYPOINT ["dotnet", "MyApi.dll"]
+ENTRYPOINT ["dotnet", "SendMailAPI.dll"]
